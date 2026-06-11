@@ -17,7 +17,7 @@ class mainWindow(QtWidgets.QMainWindow, Ui_MainWindow):
 		self.flag = sum(map(lambda x: x.count("*"), self.pole))
 		self.label_2.setText(str(self.flag))
 		game = [[" " for  _  in range(16)] for i in range(16)]
-		self.buttons=[]
+		self.buttons = []
 
 		for row in range(16):
 			row_buttons = []
@@ -40,12 +40,37 @@ class mainWindow(QtWidgets.QMainWindow, Ui_MainWindow):
 		self.current_timeeee+=1
 		self.label.setText(str(f"{self.current_timeeee:03d} "))
 
-	def eventFilter(self,watched,event):
+	def __message(self, title, text):
+		msg = QtWidgets.QMessageBox(self)
+		msg.setWindowTitle(title)
+		msg.setText(text)
+		msg.setIcon(QtWidgets.QMessageBox.Icon.Question)
+		msg.setStandardButtons(
+			QtWidgets.QMessageBox.StandardButton.Yes | QtWidgets.QMessageBox.StandardButton.No
+		)
+		result = msg.exec()
+
+		#играть заново
+		if result == QtWidgets.QMessageBox.StandardButton.Yes:
+			self.new_game()
+		else:
+			sys.exit(0)
+
+	def check_win(self):
+		r = [x.text() for i in self.buttons for x in i]
+		
+		if not " " in r:
+			self.__message(
+				"WIN", 
+				"Вы выграли. У вас есть желание сыграть ещё??? Если да, то нажмите на 'ДА'"
+			)
+
+	def eventFilter(self, watched, event):
 		for i in self.buttons:
 			for j in  i:
-				if watched==j:
-					if event.type()==QEvent.Type.MouseButtonPress:
-						if event.button()==Qt.MouseButton.RightButton:
+				if watched == j:
+					if event.type() == QEvent.Type.MouseButtonPress:
+						if event.button() == Qt.MouseButton.RightButton:
 							if j.text()=="🚩":
 								j.setText(" ")
 								self.flag = self.flag + 1
@@ -55,8 +80,9 @@ class mainWindow(QtWidgets.QMainWindow, Ui_MainWindow):
 									j.setText("🚩")
 									self.flag = self.flag-1
 									self.label_2.setText(str(self.flag))
+									self.check_win() # проверка выиграли или нет
 								return True
-		return super().eventFilter(watched,event)
+		return super().eventFilter(watched, event)
 
 	def new_game(self):
 		self.pole = get_pole()
@@ -70,23 +96,13 @@ class mainWindow(QtWidgets.QMainWindow, Ui_MainWindow):
 				g.setText(" ")
 
 	
-	def click(self,row,col):
-		if self.pole[row][col]=="*":
-			msg = QtWidgets.QMessageBox(self)
-			msg.setWindowTitle("проигрышь")
-			msg.setText("Вы промиграли.У вас есть желание отыграться??? Если да,то нажмите на 'ДА'")
-			msg.setIcon(QtWidgets.QMessageBox.Icon.Question)
-			msg.setStandardButtons(
-				QtWidgets.QMessageBox.StandardButton.Yes | QtWidgets.QMessageBox.StandardButton.No
-				)
-			result = msg.exec()
-
-			#играть заново
-			if result == QtWidgets.QMessageBox.StandardButton.Yes:
-				self.new_game()
-			else:
-				sys.exit(0)
-		elif self.pole[row][col]==0:
+	def click(self, row, col):
+		if self.pole[row][col] == "*":
+			self.__message(
+				"LOSS", 
+				"Вы проиграли. У вас есть желание отыграться??? Если да,то нажмите на 'ДА'"
+			)
+		elif self.pole[row][col] == 0:
 			nulls = [(row, col)]
 
 			while True:
@@ -131,30 +147,12 @@ class mainWindow(QtWidgets.QMainWindow, Ui_MainWindow):
 					if self.pole[x+1][y] == 0:
 						if self.buttons[x+1][y].text() == " ":
 							nulls.append((x+1, y))
-				
-				
 		else:
 			self.buttons[row][col].setText(str(self.pole[row][col]))
-			r = [x.text() for i in self.buttons for x in i]
-			
-			if " " in r:
-				return
+			self.check_win()
 
-			msg = QtWidgets.QMessageBox(self)
-			msg.setWindowTitle("WIN")
-			msg.setText("Вы выграли. У вас есть желание сыграть ещё??? Если да, то нажмите на 'ДА'")
-			msg.setIcon(QtWidgets.QMessageBox.Icon.Question)
-			msg.setStandardButtons(
-				QtWidgets.QMessageBox.StandardButton.Yes | QtWidgets.QMessageBox.StandardButton.No
-				)
-			result = msg.exec()
-
-			#играть заново
-			if result == QtWidgets.QMessageBox.StandardButton.Yes:
-				self.new_game()
-
-if __name__=="__main__":
-	app=QtWidgets.QApplication	(sys.argv)
-	Window=mainWindow()
+if __name__ == "__main__":
+	app = QtWidgets.QApplication(sys.argv)
+	Window = mainWindow()
 	Window.show()
 	sys.exit(app.exec())
